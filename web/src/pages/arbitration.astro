@@ -2,6 +2,9 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 ---
 
-<SiteLayout title="仲裁後台">
-  <p>爭議檢視與裁決介面開發中。</p>
+<SiteLayout title="仲裁後台" page="arbitration">
+  <section class="page-intro section-heading" aria-labelledby="arbitration-title">
+    <div><h1 id="arbitration-title">仲裁後台</h1><p>審查書況爭議、查看證據並決定款項流向。</p></div>
+  </section>
+  <div data-arbitration></div>
 </SiteLayout>
