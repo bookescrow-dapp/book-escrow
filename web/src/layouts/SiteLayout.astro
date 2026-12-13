@@ -1,15 +1,13 @@
 ---
-interface Props {
-  title: string;
-}
+import './site.css';
 
-const { title } = Astro.props;
+interface Props { title: string; page: 'market' | 'transactions' | 'arbitration' }
+const { title, page } = Astro.props;
 const pages = [
-  { href: '/', label: '二手書市集' },
-  { href: '/transactions/', label: '我的交易' },
-  { href: '/arbitration/', label: '仲裁後台' },
+  { href: '/', label: '書籍市集', page: 'market' },
+  { href: '/transactions/', label: '我的交易', page: 'transactions' },
+  { href: '/arbitration/', label: '仲裁後台', page: 'arbitration' },
 ];
-const currentPage = Astro.url.pathname.replace(/\/$/, '');
 ---
 
 <!doctype html>
@@ -17,66 +15,45 @@ const currentPage = Astro.url.pathname.replace(/\/$/, '');
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="BookEscrow 校園二手教科書交易市集，讓教材在同學之間繼續流通。" />
+    <meta name="theme-color" content="#f8f6ef" />
     <title>{title} | BookEscrow</title>
   </head>
-  <body>
-    <header>
-      <a class="brand" href="/">BookEscrow</a>
-      <nav aria-label="主要導覽">
-        {pages.map(({ href, label }) => (
-          <a href={href} aria-current={href.replace(/\/$/, '') === currentPage ? 'page' : undefined}>
-            {label}
-          </a>
-        ))}
-      </nav>
+  <body data-page={page}>
+    <a class="skip-link" href="#main">跳至主要內容</a>
+    <header class="site-header">
+      <div class="frame header-inner">
+        <a class="brand" href="/" aria-label="BookEscrow 首頁">
+          <span class="brand-mark" aria-hidden="true"></span><span>BookEscrow</span>
+        </a>
+        <nav class="main-nav" aria-label="主要導覽">
+          {pages.map(item => <a href={item.href} aria-current={item.page === page ? 'page' : undefined}>{item.label}</a>)}
+        </nav>
+        <div class="header-actions">
+          <button class="button button-wallet" type="button" data-action="wallet"><span class="wallet-dot" aria-hidden="true"></span><span data-profile>演示錢包</span></button>
+          <button class="button button-primary create-button" type="button" data-action="new"><span aria-hidden="true">＋</span> 上架書籍</button>
+        </div>
+      </div>
     </header>
-    <main>
-      <h1>{title}</h1>
+
+    <main id="main" class:list={['frame', 'main-content', { 'market-main': page === 'market' }]}>
       <slot />
     </main>
+
+    <footer class="site-footer">
+      <div class="frame footer-inner">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>BookEscrow</span></a>
+        <p>校園二手教科書交易</p>
+        <span class="demo-label"><span class="wallet-dot" aria-hidden="true"></span> 演示模式 · 測試 ETH</span>
+      </div>
+    </footer>
+
+    <dialog class="app-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-body"></div>
+    </dialog>
+    <div class="toast" role="status" aria-live="polite" hidden></div>
+    <script>
+      import './demo.ts';
+    </script>
   </body>
 </html>
-
-<style is:global>
-  :root {
-    color: #142630;
-    background: #f6f8fa;
-    font-family: system-ui, sans-serif;
-    line-height: 1.6;
-  }
-
-  body {
-    max-width: 64rem;
-    margin: 0 auto;
-    padding-inline: 1rem;
-  }
-
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 2rem;
-    padding-block: 1rem;
-    border-bottom: 1px solid #cbd5dc;
-  }
-
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem 1.25rem;
-  }
-
-  a {
-    color: #114969;
-    text-underline-offset: 0.25em;
-  }
-
-  .brand,
-  a[aria-current='page'] {
-    font-weight: 700;
-  }
-
-  main {
-    padding-block: 1.5rem;
-  }
-</style>
