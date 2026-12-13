@@ -9,7 +9,7 @@ const pages = [
   { href: '/transactions/', label: '我的交易' },
   { href: '/arbitration/', label: '仲裁後台' },
 ];
-const currentPage = Astro.url.pathname.replace(//$/, '');
+const currentPage = Astro.url.pathname.replace(/\/$/, '');
 ---
 
 <!doctype html>
@@ -24,7 +24,7 @@ const currentPage = Astro.url.pathname.replace(//$/, '');
       <a class="brand" href="/">BookEscrow</a>
       <nav aria-label="主要導覽">
         {pages.map(({ href, label }) => (
-          <a href={href} aria-current={href.replace(//$/, '') === currentPage ? 'page' : undefined}>
+          <a href={href} aria-current={href.replace(/\/$/, '') === currentPage ? 'page' : undefined}>
             {label}
           </a>
         ))}
