@@ -2,6 +2,15 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 ---
 
-<SiteLayout title="我的交易">
-  <p>交易進度與面交確認介面開發中。</p>
+<SiteLayout title="我的交易" page="transactions">
+  <section class="page-intro section-heading" aria-labelledby="transactions-title">
+    <div><h1 id="transactions-title">我的交易</h1><p>管理買賣進度、面交確認和待提領款項。</p></div>
+    <button class="button button-primary" type="button" data-action="new">＋ 上架書籍</button>
+  </section>
+  <div data-account-summary></div>
+  <section class="workspace-section" aria-labelledby="orders-title">
+    <div class="section-heading"><div><h2 id="orders-title">交易紀錄</h2></div></div>
+    <div class="tab-row" aria-label="交易篩選" data-order-tabs></div>
+    <div class="order-list" data-orders></div>
+  </section>
 </SiteLayout>

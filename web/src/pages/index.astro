@@ -2,6 +2,36 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 ---
 
-<SiteLayout title="二手書市集">
-  <p>書籍瀏覽、上架和購買介面開發中。</p>
+<SiteLayout title="二手書市集" page="market">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-photo" aria-hidden="true"></div>
+    <div class="hero-content">
+      <p class="hero-kicker"><span class="hero-rule"></span> 校園二手教科書市集</p>
+      <h1 id="hero-title">下一堂課，<br />翻開<em>剛剛好</em>的書。</h1>
+      <p class="hero-description">找課本、賣舊書，跟同學約好面交。<br />款項先託管，確認收到書再放款。</p>
+      <a class="button button-accent" href="#market">探索市集 <span aria-hidden="true">↓</span></a>
+    </div>
+  </section>
+
+  <section class="market-section" id="market" aria-labelledby="market-title">
+    <div class="section-heading market-heading">
+      <div><h2 id="market-title">逛逛市集</h2><p>搜尋課本、作者或 ISBN，找到下一本需要的書。</p></div>
+      <div class="market-search">
+        <label class="sr-only" for="search">搜尋書籍</label>
+        <span class="search-icon" aria-hidden="true"></span>
+        <input type="search" id="search" placeholder="搜尋書名、作者或 ISBN" autocomplete="off" />
+      </div>
+    </div>
+    <div class="category-list" aria-label="書籍分類" data-categories></div>
+    <div class="result-bar">
+      <p class="result-count" aria-live="polite" data-result-count></p>
+      <div class="result-actions">
+        <button class="button button-quiet favorites-filter" type="button" data-action="favorites" aria-pressed="false"><span aria-hidden="true">♡</span> 我的收藏</button>
+        <label class="sr-only" for="sort">排序</label>
+        <select id="sort"><option value="recent">最新上架</option><option value="low">價格由低到高</option><option value="high">價格由高到低</option></select>
+      </div>
+    </div>
+    <div class="book-grid" data-books></div>
+    <noscript><p class="empty-state">請啟用 JavaScript 以瀏覽書籍。</p></noscript>
+  </section>
 </SiteLayout>
