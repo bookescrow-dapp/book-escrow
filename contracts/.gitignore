@@ -1,0 +1,8 @@
+# Hardhat 編譯產物
+artifacts/
+cache/
+typechain-types/
+coverage/
+coverage.json
+# 流程測試產生的臨時買方錢包私鑰，絕對不能 commit
+flow-buyer-*.json

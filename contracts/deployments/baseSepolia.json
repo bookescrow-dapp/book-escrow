@@ -1,0 +1,12 @@
+{
+  "network": "baseSepolia",
+  "chainId": 84532,
+  "contract": "BookEscrow",
+  "address": "0x2c87059c8F1Ef52BAd5AB3999323042aDA3134a5",
+  "deployer": "0xa892912a862e80D755a6020Ffa5f55d56871976B",
+  "txHash": "0xe0a321baeeca8fb411ecd00a858489dd051c65b5bfd2f47af31272d87d29b717",
+  "blockNumber": 70741646,
+  "deployedAt": "2026-12-12T10:09:55.123Z",
+  "verified": true,
+  "explorer": "https://sepolia.basescan.org/address/0x2c87059c8F1Ef52BAd5AB3999323042aDA3134a5#code"
+}
