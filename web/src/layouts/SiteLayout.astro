@@ -1,0 +1,82 @@
+---
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+const pages = [
+  { href: '/', label: '二手書市集' },
+  { href: '/transactions/', label: '我的交易' },
+  { href: '/arbitration/', label: '仲裁後台' },
+];
+const currentPage = Astro.url.pathname.replace(//$/, '');
+---
+
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | BookEscrow</title>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">BookEscrow</a>
+      <nav aria-label="主要導覽">
+        {pages.map(({ href, label }) => (
+          <a href={href} aria-current={href.replace(//$/, '') === currentPage ? 'page' : undefined}>
+            {label}
+          </a>
+        ))}
+      </nav>
+    </header>
+    <main>
+      <h1>{title}</h1>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color: #142630;
+    background: #f6f8fa;
+    font-family: system-ui, sans-serif;
+    line-height: 1.6;
+  }
+
+  body {
+    max-width: 64rem;
+    margin: 0 auto;
+    padding-inline: 1rem;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 2rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid #cbd5dc;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+  }
+
+  a {
+    color: #114969;
+    text-underline-offset: 0.25em;
+  }
+
+  .brand,
+  a[aria-current='page'] {
+    font-weight: 700;
+  }
+
+  main {
+    padding-block: 1.5rem;
+  }
+</style>
