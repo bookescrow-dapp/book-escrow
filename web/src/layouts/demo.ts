@@ -334,10 +334,11 @@ function decoded(value: string) {
   if (status) status.textContent = '已讀到面交碼，請確認放款。';
 }
 
-async function scanFile(file: File) {
+async function scanFile(file: File, input: HTMLInputElement) {
   const { default: jsQR } = await import('jsqr');
   const bitmap = await createImageBitmap(file);
   try {
+    if (!dialog.open || !input.isConnected) return;
     const canvas = document.createElement('canvas');
     const scale = Math.min(1, 1500 / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -370,9 +371,16 @@ async function startCamera() {
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   let frame = 0;
   let lastScan = 0;
-  cameraStop = () => { window.cancelAnimationFrame(frame); stopTracks(); video.srcObject = null; video.hidden = true; };
+  const stopCamera = () => { window.cancelAnimationFrame(frame); stopTracks(); video.srcObject = null; video.hidden = true; };
+  cameraStop = stopCamera;
   try { await video.play(); }
-  catch { cameraStop?.(); cameraStop = undefined; throw new Error('相機無法播放，請改用 QR 圖片或貼上面交碼。'); }
+  catch {
+    if (cameraStop !== stopCamera) return;
+    stopCamera();
+    cameraStop = undefined;
+    throw new Error('相機無法播放，請改用 QR 圖片或貼上面交碼。');
+  }
+  if (cameraStop !== stopCamera) return;
   status.textContent = '將買方的 QR Code 對準相機。';
   const scan = (time: number) => {
     if (video.videoWidth && time - lastScan > 120) {
@@ -523,7 +531,9 @@ document.addEventListener('submit', event => {
 document.addEventListener('change', event => {
   const input = event.target;
   if (input instanceof HTMLInputElement && input.hasAttribute('data-qr-file') && input.files?.[0]) {
-    void scanFile(input.files[0]).catch(error);
+    void scanFile(input.files[0], input).catch(cause => {
+      if (dialog.open && input.isConnected) error(cause);
+    });
     input.value = '';
   }
 });
