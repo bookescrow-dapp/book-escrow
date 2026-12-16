@@ -2,6 +2,10 @@ const IPFS_GATEWAY = "https://gateway.pinata.cloud/ipfs/";
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
+export function isValidCid(cid) {
+  return typeof cid === "string" && /^(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{19,119})$/.test(cid);
+}
+
 function buildAuthHeaders(authToken) {
   const headers = { "Content-Type": "application/json" };
   if (authToken) {
@@ -148,14 +152,17 @@ export async function requestDisputeEvidenceAccessLink({ listingId, cid, authTok
  * 5. 讀取公開 IPFS Metadata JSON，並轉出網頁可顯示的 imageUrl
  */
 export async function fetchBookMetadata(ipfsUri) {
-  if (!ipfsUri) return null;
-  const httpUrl = ipfsUri.replace("ipfs://", IPFS_GATEWAY);
-  const res = await fetch(httpUrl);
+  if (typeof ipfsUri !== "string" || !ipfsUri.startsWith("ipfs://")) return null;
+  const cid = ipfsUri.slice(7);
+  if (!isValidCid(cid)) return null;
+
+  const res = await fetch(IPFS_GATEWAY + cid, { signal: AbortSignal.timeout(8_000) });
   if (!res.ok) throw new Error("讀取 IPFS Metadata 失敗");
   const data = await res.json();
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
 
-  if (data.image && data.image.startsWith("ipfs://")) {
-    data.imageUrl = data.image.replace("ipfs://", IPFS_GATEWAY);
-  }
-  return data;
+  const imageCid = typeof data.image === "string" && data.image.startsWith("ipfs://")
+    ? data.image.slice(7)
+    : "";
+  return { ...data, imageUrl: isValidCid(imageCid) ? IPFS_GATEWAY + imageCid : "" };
 }
