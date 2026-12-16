@@ -42,18 +42,19 @@
   "imageUrl": "[https://gateway.pinata.cloud/ipfs/](https://gateway.pinata.cloud/ipfs/)<imageCID>"
 }
 ```
-`status` 依合約 `enum Status` 順序對應：`Listed`、`Paid`、`Completed`、`Refunded`、`Disputed`、`Cancelled`。
+查詢模組暫以 `Listed`、`Paid`、`Completed`、`Refunded`、`Disputed`、`Cancelled` 的順序解讀狀態。串接前請依正式 ABI 核對狀態順序、`listings` 回傳欄位及事件參數。
 
 ### 錯誤格式
 - 上傳／檔案檢查失敗：`throw new Error("<中文錯誤訊息>")`（前端以 `try / catch` 讀 `err.message` 顯示）。
-- 單筆查詢失敗：`getSingleBook` 記錄 `console.error` 並回傳 `null`；`getAllBooks` 自動過濾掉 `null`。
+- 鏈上單筆查詢失敗時回傳 `null`。只有 IPFS 讀取失敗時，仍會回傳鏈上交易資料，並使用預設書名。
 
-### 驗證方式
+### 本機與部署環境
 - Pinata 金鑰僅存於伺服端環境變數 `PINATA_JWT`（搭配 `PINATA_GATEWAY`、`SESSION_SECRET`），前端不使用 `PUBLIC_PINATA_JWT`。
-- 簽發上傳與私有檢視連結前，後端驗證已簽章的 session token；不採信前端演示角色或 `localStorage`。
+- 在儲存庫根目錄安裝 `api/` 與 `db/` 的套件。前端仍由 `web/` 的 Astro 專案建置。只有靜態前端時，無法提供 `/api/` 路由。
+- 公開寫入端點需要由可信後端完成錢包驗證後簽發的 Bearer session。此版本只提供驗證端，前端演示身分無法用來簽發 session。`SESSION_SECRET` 請設定至少 32 bytes 的隨機祕密。
 
 ## 3. 書況圖片與爭議證據的上傳和存取方式
 
 - **書況照片上傳**：呼叫 `uploadImageToIPFS(file, { authToken })` → 向 `POST /api/uploads/book-photo` 取得 60 秒簽名 URL（限 JPEG／PNG／WebP、上限 5 MB）→ 以 `FormData` 上傳並由回應 `data.cid` 組成 `ipfs://<CID>` → 再呼叫 `uploadBookMetadata(...)` 取得 `metadataURI`。
-- **爭議證據上傳與檢視**：呼叫 `uploadDisputeEvidenceToIPFS(file, { listingId, authToken })` 取得私有簽名 URL 並綁定 `listingId`；檢視時呼叫 `requestDisputeEvidenceAccessLink({ listingId, cid, authToken })`，由後端確認當事人或仲裁員身分後回傳短效連結。
+- **爭議證據上傳與檢視**：兩個端點目前回傳 `503`。啟用前需接上合約與登入流程，由後端根據 `listingId` 查詢交易當事人和仲裁權限，並確認請求的 CID 屬於該筆交易後才簽發短效連結。
 - **公開資料讀取**：公開 Metadata 與書況圖片免金鑰，將 `ipfs://<CID>` 轉為 `https://gateway.pinata.cloud/ipfs/<CID>` 載入。
