@@ -1,4 +1,5 @@
 import { getPinataClient, verifyAuthSession } from "../_lib/pinata.js";
+import { isValidCid } from "../../db/ipfsService.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -19,8 +20,12 @@ export default async function handler(req, res) {
   if (!cleanTitle || !cleanIsbn || !cleanCondition) {
     return res.status(400).json({ error: "書名、ISBN 與書況為必填欄位" });
   }
-  if (!cleanImage.startsWith("ipfs://")) {
-    return res.status(400).json({ error: "imageUri 必須為 ipfs:// 格式" });
+  if (!cleanImage.startsWith("ipfs://") || !isValidCid(cleanImage.slice(7))) {
+    return res.status(400).json({ error: "imageUri 必須包含有效的 IPFS CID" });
+  }
+
+  if (cleanTitle.length > 80 || cleanIsbn.length > 20 || cleanCondition.length > 120) {
+    return res.status(400).json({ error: "書名、ISBN 或書況超過長度限制" });
   }
 
   const publicMetadata = {
