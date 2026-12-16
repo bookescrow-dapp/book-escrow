@@ -11,14 +11,15 @@ export function getPinataClient() {
 }
 
 /**
- * 驗證後端簽發的 session token（HMAC-SHA256 簽章 payload: { address, role, exp }）
+ * 驗證後端簽發的 session token（HMAC-SHA256 簽章 payload: { address, exp }）
  * 不信任前端 body / header 自報的演示角色或 localStorage
  */
 export function verifyAuthSession(req) {
   const secret = process.env.SESSION_SECRET;
-  if (!secret) return null;
+  if (!secret || Buffer.byteLength(secret, "utf8") < 32) return null;
 
-  const authHeader = req.headers.authorization || "";
+  const authHeader = req.headers?.authorization;
+  if (typeof authHeader !== "string") return null;
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   if (!token) return null;
 
@@ -39,17 +40,11 @@ export function verifyAuthSession(req) {
 
   try {
     const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
-    if (!payload.address || typeof payload.exp !== "number") return null;
+    if (typeof payload?.address !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(payload.address)) return null;
+    if (!Number.isSafeInteger(payload.exp)) return null;
     if (payload.exp <= Math.floor(Date.now() / 1000)) return null;
-    return {
-      address: String(payload.address).toLowerCase(),
-      role: String(payload.role || "user"),
-    };
+    return { address: payload.address.toLowerCase() };
   } catch {
     return null;
   }
-}
-
-export function isValidCid(cid) {
-  return typeof cid === "string" && /^[a-zA-Z0-9]{20,120}$/.test(cid);
 }
