@@ -18,6 +18,9 @@ let orderFilter = 'all';
 let memory = seed();
 let toastTimer = 0;
 let qrTimer = 0;
+let transactionTimer = 0;
+let nextTransactionDeadline = Infinity;
+let refreshQr: (() => void) | undefined;
 let qrObjectUrl: string | undefined;
 let cameraStop: (() => void) | undefined;
 
@@ -110,17 +113,17 @@ function stage(order: Order, now = Date.now()) {
   return pill(statusNames[order.stage], ({ paid: 'green', disputed: 'amber', completed: 'green', refunded: 'neutral' })[order.stage]);
 }
 
-function orderActions(state: DemoState, order: Order): string {
+function orderActions(state: DemoState, order: Order, now = Date.now()): string {
   if (order.stage !== 'paid') return '';
   const { isBuyer, isSeller } = rolesFor(state, order);
-  if (Date.now() >= order.dueAt) return isBuyer ? action('refund', '申請退款', order.id, 'primary') : '';
+  if (now >= order.dueAt) return isBuyer ? action('refund', '申請退款', order.id, 'primary') : '';
   return isBuyer || isSeller ? [
     isBuyer ? action('show-qr', '顯示面交碼', order.id, 'primary') : action('scan-qr', '掃碼確認面交', order.id, 'primary'),
     action('dispute', '提出爭議', order.id, 'quiet'),
   ].join('') : '';
 }
 
-function renderTransactions(state: DemoState) {
+function renderTransactions(state: DemoState, now: number) {
   const credit = state.credits[state.active] ?? 0;
   const orders = state.orders.filter(order => {
     const { isBuyer, isSeller } = rolesFor(state, order);
@@ -136,7 +139,7 @@ function renderTransactions(state: DemoState) {
   $('[data-order-tabs]')!.innerHTML = [['all', '全部交易'], ['buyer', '我購買的'], ['seller', '我出售的'], ['listings', '我上架的']].map(([id, label]) => `<button type="button" class="chip" data-action="order-filter" data-id="${id}" aria-pressed="${orderFilter === id}">${label}</button>`).join('');
   const entries = orderFilter === 'listings' ? listings.map(book => `<article class="order-card"><div class="order-info">${cover(book, true)}<div><div class="order-meta">${pill('已上架', 'green')}<span>${book.category}</span></div><h3>${escape(book.title)}</h3><p>賣方保證金 ${eth(book.bond)}</p></div></div><div class="order-right">${currency(book.price)}<div class="action-row">${action('book', '查看書籍', book.id)}${action('delist', '下架', book.id, 'quiet')}</div></div></article>`) : orders.map(order => {
     const { book, isBuyer } = rolesFor(state, order);
-    return `<article class="order-card"><div class="order-info">${cover(book, true)}<div><div class="order-meta">${stage(order)}<span>${isBuyer ? '買方' : '賣方'} · ${order.id}</span></div><h3>${escape(book.title)}</h3><p>${order.stage === 'paid' ? `面交期限 ${date(order.dueAt)}` : `交易建立 ${date(order.paidAt)}`}</p></div></div><div class="order-right">${currency(book.price)}<div class="action-row">${action('order', '交易詳情', order.id)}${orderActions(state, order)}</div></div></article>`;
+    return `<article class="order-card"><div class="order-info">${cover(book, true)}<div><div class="order-meta">${stage(order, now)}<span>${isBuyer ? '買方' : '賣方'} · ${order.id}</span></div><h3>${escape(book.title)}</h3><p>${order.stage === 'paid' ? `面交期限 ${date(order.dueAt)}` : `交易建立 ${date(order.paidAt)}`}</p></div></div><div class="order-right">${currency(book.price)}<div class="action-row">${action('order', '交易詳情', order.id)}${orderActions(state, order, now)}</div></div></article>`;
   });
   $('[data-orders]')!.innerHTML = entries.length ? entries.join('') : empty('這裡還沒有資料', '上架或購買教科書後，就能在這裡管理。', '<a href="/" class="button button-secondary">前往市集</a>');
 }
@@ -158,16 +161,55 @@ function renderArbitration(state: DemoState) {
     }).join('') : empty('目前沒有案件', '交易雙方提出的爭議會出現在這裡。')}</div></section>`;
 }
 
+function refreshExpiredTransactions() {
+  if (Date.now() < nextTransactionDeadline) return false;
+  const focused = document.activeElement;
+  const state = read();
+  const order = state.orders.find(item => item.id === body.dataset.deadlineOrder);
+  if (dialog.open && order?.stage === 'paid' && order.dueAt <= Date.now()) {
+    const { isBuyer, isSeller } = rolesFor(state, order);
+    if (isBuyer || isSeller) showOrder(state, order);
+  }
+  render();
+  if (focused instanceof HTMLElement && !focused.isConnected && !dialog.open) {
+    const { action, id } = focused.dataset;
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('main button[data-action]'));
+    const replacement = buttons.find(button => button.dataset.id === id && button.dataset.action === action)
+      ?? buttons.find(button => button.dataset.id === id && button.dataset.action === 'order');
+    replacement?.focus();
+  }
+  return true;
+}
+
 function render() {
   const state = read();
   $('[data-profile]')!.textContent = profiles[state.active].name;
   if (screen === 'market') renderMarket(state);
-  if (screen === 'transactions') renderTransactions(state);
+  if (screen === 'transactions') {
+    const now = Date.now();
+    nextTransactionDeadline = Infinity;
+    for (const order of state.orders) {
+      if (order.stage !== 'paid' || order.dueAt <= now) continue;
+      const { isBuyer, isSeller } = rolesFor(state, order);
+      if (isBuyer || isSeller) nextTransactionDeadline = Math.min(nextTransactionDeadline, order.dueAt);
+    }
+    renderTransactions(state, now);
+    window.clearTimeout(transactionTimer);
+    if (Number.isFinite(nextTransactionDeadline)) {
+      const delay = Math.min(nextTransactionDeadline - Date.now(), 2_147_483_647);
+      transactionTimer = window.setTimeout(() => {
+        if (Date.now() >= nextTransactionDeadline) refreshExpiredTransactions();
+        else render();
+      }, delay);
+    }
+  }
   if (screen === 'arbitration') renderArbitration(state);
 }
 
 function stopDialogWork() {
   window.clearInterval(qrTimer);
+  refreshQr = undefined;
+  delete body.dataset.deadlineOrder;
   if (qrObjectUrl) URL.revokeObjectURL(qrObjectUrl);
   qrObjectUrl = undefined;
   cameraStop?.();
@@ -220,6 +262,7 @@ function showOrder(state: DemoState, order: Order) {
   const { book, isBuyer, isSeller } = rolesFor(state, order);
   if (!isBuyer && !isSeller) throw new Error('目前身分無法查看這筆交易。');
   open(escape(book.title), `<div class="order-meta">${stage(order)}<span>${order.id}</span></div>${summary([['買方', profiles[order.buyer].name], ['賣方', profiles[book.seller].name], ['書款', eth(book.price)], ['買方保證金', eth(order.buyerBond)], ['賣方保證金', eth(book.bond)], ['面交期限', date(order.dueAt)]])}${order.evidence ? `<p class="notice">爭議原因：${escape(order.evidence.reason)}</p>` : ''}<div class="form-footer">${orderActions(state, order)}</div>`);
+  body.dataset.deadlineOrder = order.id;
 }
 
 function confirm(title: string, description: string, form: string, id: string, label: string) {
@@ -240,17 +283,41 @@ async function showQr(id: string) {
   const hint = $('[data-qr-timer]', body)!;
   const img = $<HTMLImageElement>('[data-qr]', body)!;
   const download = $<HTMLAnchorElement>('[data-qr-download]', body)!;
+  const input = $<HTMLInputElement>('[data-ticket-code]', body)!;
+  const copy = $<HTMLButtonElement>('[data-action="copy-qr"]', body)!;
+  const regenerate = $<HTMLButtonElement>('[data-action="show-qr"]', body)!;
+  body.dataset.deadlineOrder = id;
   const tick = () => {
-    const seconds = Math.max(0, Math.ceil((ticket.expiresAt - Date.now()) / 1000));
+    const state = read();
+    const order = currentOrder(state, id);
+    const now = Date.now();
+    if (order.stage === 'paid' && now >= order.dueAt && state.active === order.buyer) {
+      showOrder(state, order);
+      return;
+    }
+    const valid = order.stage === 'paid' && state.active === order.buyer
+      && state.tickets.some(current => current.code === ticket.code);
+    const seconds = valid ? Math.max(0, Math.ceil((ticket.expiresAt - now) / 1000)) : 0;
     hint.textContent = seconds ? `剩餘 ${seconds} 秒` : '面交碼已過期';
-    if (!seconds) { img.hidden = true; download.hidden = true; window.clearInterval(qrTimer); }
+    if (!seconds) {
+      window.clearInterval(qrTimer);
+      const moveFocus = document.activeElement === copy || document.activeElement === input
+        || document.activeElement === download;
+      input.value = '';
+      input.closest('label')!.hidden = true;
+      copy.disabled = true;
+      img.hidden = true;
+      download.hidden = true;
+      if (moveFocus) regenerate.focus();
+    }
   };
-  tick();
+  refreshQr = tick;
   qrTimer = window.setInterval(tick, 1000);
+  tick();
   const { toCanvas } = await import('qrcode');
   const canvas = await toCanvas(ticket.code, { width: 416, margin: 2, errorCorrectionLevel: 'M' });
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
-  if (img.isConnected && Date.now() < ticket.expiresAt) {
+  if (img.isConnected && !copy.disabled && Date.now() < ticket.expiresAt) {
     if (!blob) throw new Error('無法繪製 QR 圖片，可以直接複製面交碼。');
     qrObjectUrl = URL.createObjectURL(blob);
     img.src = qrObjectUrl;
@@ -267,10 +334,11 @@ function decoded(value: string) {
   if (status) status.textContent = '已讀到面交碼，請確認放款。';
 }
 
-async function scanFile(file: File) {
+async function scanFile(file: File, input: HTMLInputElement) {
   const { default: jsQR } = await import('jsqr');
   const bitmap = await createImageBitmap(file);
   try {
+    if (!dialog.open || !input.isConnected) return;
     const canvas = document.createElement('canvas');
     const scale = Math.min(1, 1500 / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -303,9 +371,16 @@ async function startCamera() {
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   let frame = 0;
   let lastScan = 0;
-  cameraStop = () => { window.cancelAnimationFrame(frame); stopTracks(); video.srcObject = null; video.hidden = true; };
+  const stopCamera = () => { window.cancelAnimationFrame(frame); stopTracks(); video.srcObject = null; video.hidden = true; };
+  cameraStop = stopCamera;
   try { await video.play(); }
-  catch { cameraStop?.(); cameraStop = undefined; throw new Error('相機無法播放，請改用 QR 圖片或貼上面交碼。'); }
+  catch {
+    if (cameraStop !== stopCamera) return;
+    stopCamera();
+    cameraStop = undefined;
+    throw new Error('相機無法播放，請改用 QR 圖片或貼上面交碼。');
+  }
+  if (cameraStop !== stopCamera) return;
   status.textContent = '將買方的 QR Code 對準相機。';
   const scan = (time: number) => {
     if (video.videoWidth && time - lastScan > 120) {
@@ -324,6 +399,7 @@ async function startCamera() {
 
 function showScanner(id: string) {
   open('掃碼確認面交', wrapper('accept', `<p class="dialog-description">掃描買方的面交碼、選擇 QR 圖片，或貼上完整面交碼。</p><video class="scanner-video" data-camera autoplay playsinline muted hidden></video><div class="action-row">${action('camera', '開啟相機')}<label class="button button-secondary file-button">選擇 QR 圖片<input type="file" accept="image/*" data-qr-file /></label></div><p class="field-hint" data-camera-status aria-live="polite"></p><label>面交碼<input name="code" required maxlength="160" autocomplete="off" placeholder="BOOKESCROW:…" /></label><div class="form-footer">${submit('確認面交與放款')}</div>`, id));
+  body.dataset.deadlineOrder = id;
 }
 
 const formsWithOrder = ['accept', 'refund', 'dispute', 'ruling-buyer', 'ruling-seller'];
@@ -354,6 +430,8 @@ async function onAction(target: HTMLElement) {
     case 'camera': await startCamera(); return;
     case 'copy-qr': {
       const input = $<HTMLInputElement>('[data-ticket-code]', body)!;
+      refreshQr?.();
+      if (!input.isConnected || !input.value) return;
       input.select();
       try { await navigator.clipboard.writeText(input.value); notify('已複製面交碼。'); }
       catch { const status = $('.form-error', body)!; status.hidden = false; status.textContent = '面交碼已選取，可以手動複製。'; }
@@ -453,11 +531,22 @@ document.addEventListener('submit', event => {
 document.addEventListener('change', event => {
   const input = event.target;
   if (input instanceof HTMLInputElement && input.hasAttribute('data-qr-file') && input.files?.[0]) {
-    void scanFile(input.files[0]).catch(error);
+    void scanFile(input.files[0], input).catch(cause => {
+      if (dialog.open && input.isConnected) error(cause);
+    });
     input.value = '';
   }
 });
-window.addEventListener('storage', event => { if (event.key === storageKey) render(); });
+window.addEventListener('storage', event => {
+  if (event.key !== storageKey) return;
+  if (!refreshExpiredTransactions()) render();
+  refreshQr?.();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  refreshExpiredTransactions();
+  refreshQr?.();
+});
 search?.addEventListener('input', render);
 sort?.addEventListener('change', render);
 render();
