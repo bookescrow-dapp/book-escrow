@@ -1,0 +1,13 @@
+{
+  "name": "book-escrow-services",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "ethers": "6.16.0",
+    "pinata": "2.5.6"
+  }
+}
