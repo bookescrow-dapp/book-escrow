@@ -18,7 +18,10 @@ export async function getAllBooks(contract) {
 export async function getSingleBook(contract, listingId) {
   try {
     const item = await contract.listings(listingId);
-    const metadata = await fetchBookMetadata(item.metadataURI);
+    const metadata = await fetchBookMetadata(item.metadataURI).catch(err => {
+      console.warn(`讀取 Listing #${listingId} 的 IPFS 資料失敗:`, err);
+      return null;
+    });
 
     return {
       listingId: Number(item.listingId),
