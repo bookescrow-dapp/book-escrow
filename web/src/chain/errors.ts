@@ -29,19 +29,31 @@ interface WalletError {
   error?: { code?: unknown };
 }
 
+// ethers 會把錢包的錯誤包在不同層，這裡把各層的代碼都取出來
+function codesOf(cause: unknown): unknown[] {
+  if (typeof cause !== 'object' || cause === null) return [];
+  const error = cause as WalletError;
+  return [error.code, error.info?.error?.code, error.error?.code];
+}
+
+// 4100：錢包沒有授權這個帳號或方法（EIP-1193）
+export const isUnauthorized = (cause: unknown) => codesOf(cause).includes(4100);
+
 export function explain(cause: unknown): string {
   if (typeof cause !== 'object' || cause === null) return '操作失敗，請再試一次。';
   const error = cause as WalletError;
-  const codes = [error.code, error.info?.error?.code, error.error?.code];
+  const codes = codesOf(cause);
   const text = `${error.shortMessage ?? ''} ${error.message ?? ''}`;
 
   const known = error.revert?.name ? reverts[error.revert.name] : undefined;
   if (known) return known;
   if (codes.includes('ACTION_REJECTED') || codes.includes(4001)) return '你在錢包取消了這次操作。';
+  if (isUnauthorized(cause)) return 'MetaMask 沒有授權這個網站使用目前的帳號。請按右上角的錢包按鈕，選「切換帳號」重新授權。';
   if (codes.includes(-32002)) return '錢包有一個等待中的請求，請先打開 MetaMask 處理。';
   if (codes.includes('INSUFFICIENT_FUNDS') || /insufficient funds|doesn't have enough funds/i.test(text)) return '錢包的測試 ETH 不足，需要支付金額與手續費。';
   if (codes.includes('NETWORK_ERROR') || codes.includes('TIMEOUT') || /failed to fetch|rate limit|too many requests/i.test(text)) return '目前連不上區塊鏈節點，請稍後再試。';
   // 自己丟出的中文訊息直接顯示，其他錯誤不把一長串技術內容給使用者看
   if (cause instanceof Error && !error.code && /[\u4e00-\u9fff]/.test(cause.message)) return cause.message;
-  return '交易無法完成，請稍後再試。';
+  const code = codes.find(item => typeof item === 'number') ?? codes.find(item => typeof item === 'string');
+  return `交易無法完成，請稍後再試。${code ? `（錯誤代碼：${String(code).slice(0, 40)}）` : ''}`;
 }

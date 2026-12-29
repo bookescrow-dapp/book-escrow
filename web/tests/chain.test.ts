@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { AbiCoder, Interface, Wallet, id } from 'ethers';
 import { abi } from '../src/chain/abi.ts';
 import { readUri } from '../src/chain/listing.ts';
-import { explain } from '../src/chain/errors.ts';
+import { explain, isUnauthorized } from '../src/chain/errors.ts';
 import { byteLength, encodeInline, imageUrl, ipfsPath, isIsbn, cleanIsbn, isbnHash, loadInfo, parseInfo, readLimited } from '../src/chain/metadata.ts';
 import { checkTicket, confirmDomain, confirmTypes, decodeTicket, encodeTicket } from '../src/chain/ticket.ts';
 
@@ -90,5 +90,10 @@ test('錢包與節點錯誤轉成中文，不外露技術內容', () => {
   assert.match(explain({ code: 'INSUFFICIENT_FUNDS' }), /不足/);
   assert.equal(explain(new Error('請填寫書名。')), '請填寫書名。');
   assert.equal(explain(new Error('boom')), '交易無法完成，請稍後再試。');
+  // MetaMask 4100 經過 ethers 包裝後的樣子
+  const unauthorized = Object.assign(new Error('could not coalesce error'), { code: 'UNKNOWN_ERROR', error: { code: 4100, message: 'not authorized' } });
+  assert.ok(isUnauthorized(unauthorized) && !isUnauthorized({ code: 4001 }) && !isUnauthorized(null));
+  assert.match(explain(unauthorized), /授權/);
+  assert.match(explain({ code: -32603 }), /-32603/);
   assert.equal(explain(undefined), '操作失敗，請再試一次。');
 });

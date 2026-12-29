@@ -1,9 +1,9 @@
 import { Contract, JsonRpcProvider, ZeroHash, id, type TransactionReceipt, type TransactionResponse } from 'ethers';
 import { abi } from './abi.ts';
-import { chainId, contractAddress, rpcUrl } from './config.ts';
+import { chainId, chainName, contractAddress, rpcUrl } from './config.ts';
 import { toListing, type Listing, type RawListing } from './listing.ts';
 import { checkTicket, confirmDomain, confirmTypes, decodeTicket, encodeTicket, ticketSeconds } from './ticket.ts';
-import { getSigner, wallet } from './wallet.ts';
+import { getSigner, wallet, withPermission } from './wallet.ts';
 
 export type { Listing, Status } from './listing.ts';
 
@@ -84,7 +84,10 @@ async function send(method: string, args: unknown[], value: bigint, { account, p
   const signer = await getSigner(account);
   await reader.getFunction(method).staticCall(...args, { from: signer.address, value });
   progress('請在 MetaMask 確認交易…');
-  const transaction = await (reader.connect(signer) as Contract).getFunction(method).send(...args, { value });
+  const transaction: TransactionResponse = await withPermission(
+    async () => (reader.connect(await getSigner(account)) as Contract).getFunction(method).send(...args, { value }),
+    () => progress(`請在 MetaMask 允許這個帳號使用 ${chainName}，接著再確認交易…`),
+  );
   progress('交易已送出，等待上鏈…');
   const receipt = await mined(transaction);
   await catchUp(receipt.blockNumber);
@@ -105,8 +108,12 @@ export const setArbiter = (address: string, enabled: boolean, intent: Intent) =>
 export async function createTicket(listing: Listing) {
   const signer = await getSigner(wallet.account);
   if (signer.address !== listing.buyer || listing.status !== 'paid') throw new Error('目前無法產生面交碼。');
-  const deadline = chainNow() + ticketSeconds;
-  const signature = await signer.signTypedData(domain, confirmTypes, { listingId: listing.id, buyer: listing.buyer, deadline });
+  // 期限在每次簽章前才計算，補授權花掉的時間不會吃掉 60 秒
+  const { deadline, signature } = await withPermission(async () => {
+    const current = await getSigner(listing.buyer);
+    const until = chainNow() + ticketSeconds;
+    return { deadline: until, signature: await current.signTypedData(domain, confirmTypes, { listingId: listing.id, buyer: listing.buyer, deadline: until }) };
+  });
   return { code: encodeTicket({ listingId: listing.id, deadline, signature }), deadline };
 }
 

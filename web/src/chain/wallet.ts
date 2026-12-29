@@ -1,5 +1,6 @@
 import { BrowserProvider, getAddress, type Eip1193Provider, type JsonRpcSigner } from 'ethers';
 import { chainId, chainName, chainParams } from './config.ts';
+import { isUnauthorized } from './errors.ts';
 
 type Injected = Eip1193Provider & { on?: (event: string, listener: (value: never) => void) => void; isMetaMask?: boolean };
 interface Announcement { info: { rdns: string; name: string }; provider: Injected }
@@ -75,10 +76,16 @@ export function startWallet(onChange: () => void) {
   void restore().catch(() => {});
 }
 
+// MetaMask 的帳號授權是分鏈記錄的，要指明 Base Sepolia，帳號才能在這條鏈上送交易
+async function requestPermissions(provider: Injected) {
+  const chains = onRightChain() ? { 'endowment:permitted-chains': { caveats: [{ type: 'restrictNetworkSwitching', value: [chainParams.chainId] }] } } : {};
+  await provider.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {}, ...chains }] });
+}
+
 export async function connect(chooseAccount = false) {
   const provider = injected();
   if (!provider) throw new Error('這個瀏覽器沒有安裝 MetaMask。');
-  if (chooseAccount) await provider.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
+  if (chooseAccount) await requestPermissions(provider);
   const accounts: string[] = await provider.request({ method: 'eth_requestAccounts' });
   remember(false);
   listen(provider);
@@ -118,4 +125,19 @@ export async function getSigner(expected: string): Promise<JsonRpcSigner> {
   const signer = await new BrowserProvider(provider, chainId).getSigner();
   if (await signer.getAddress() !== expected) throw new Error('錢包帳號已變更，請重新確認操作。');
   return signer;
+}
+
+// 請錢包切換到 Base Sepolia 後，MetaMask 可能只新增了網路、沒有把帳號授權給它，
+// 簽章和送交易會直接被拒（4100）。這時補要一次授權，再重做一次原本的操作。
+// 被拒的請求沒有送出，所以重做不會變成兩筆交易。
+export async function withPermission<T>(work: () => Promise<T>, onRequest: () => void = () => {}): Promise<T> {
+  try { return await work(); }
+  catch (cause) {
+    const provider = injected();
+    if (!provider || !isUnauthorized(cause)) throw cause;
+    onRequest();
+    await requestPermissions(provider);
+    await sync(provider, await provider.request({ method: 'eth_accounts' }));
+    return work();
+  }
 }
