@@ -88,6 +88,8 @@ test('錢包與節點錯誤轉成中文，不外露技術內容', () => {
   assert.match(explain({ code: 'ACTION_REJECTED' }), /取消/);
   assert.match(explain({ code: 4001 }), /取消/);
   assert.match(explain({ code: 'INSUFFICIENT_FUNDS' }), /不足/);
+  // Base Sepolia 公開節點回報餘額不足的樣子
+  assert.match(explain({ code: 'CALL_EXCEPTION', shortMessage: 'missing revert data', info: { error: { code: -32003, message: 'EVM error: OutOfFunds' } } }), /不足/);
   assert.equal(explain(new Error('請填寫書名。')), '請填寫書名。');
   assert.equal(explain(new Error('boom')), '交易無法完成，請稍後再試。');
   // MetaMask 4100 經過 ethers 包裝後的樣子

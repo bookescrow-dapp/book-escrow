@@ -25,7 +25,7 @@ interface WalletError {
   message?: string;
   shortMessage?: string;
   revert?: { name?: string } | null;
-  info?: { error?: { code?: unknown } };
+  info?: { error?: { code?: unknown; message?: unknown } };
   error?: { code?: unknown };
 }
 
@@ -43,14 +43,15 @@ export function explain(cause: unknown): string {
   if (typeof cause !== 'object' || cause === null) return '操作失敗，請再試一次。';
   const error = cause as WalletError;
   const codes = codesOf(cause);
-  const text = `${error.shortMessage ?? ''} ${error.message ?? ''}`;
+  // 節點原本的說明（例如 OutOfFunds）放在 info.error 裡
+  const text = [error.shortMessage, error.message, error.info?.error?.message].filter(Boolean).join(' ');
 
   const known = error.revert?.name ? reverts[error.revert.name] : undefined;
   if (known) return known;
   if (codes.includes('ACTION_REJECTED') || codes.includes(4001)) return '你在錢包取消了這次操作。';
   if (isUnauthorized(cause)) return 'MetaMask 沒有授權這個網站使用目前的帳號。請按右上角的錢包按鈕，選「切換帳號」重新授權。';
   if (codes.includes(-32002)) return '錢包有一個等待中的請求，請先打開 MetaMask 處理。';
-  if (codes.includes('INSUFFICIENT_FUNDS') || /insufficient funds|doesn't have enough funds/i.test(text)) return '錢包的測試 ETH 不足，需要支付金額與手續費。';
+  if (codes.includes('INSUFFICIENT_FUNDS') || /insufficient funds|doesn't have enough funds|out ?of ?funds/i.test(text)) return '錢包的測試 ETH 不足，需要支付金額與手續費。';
   if (codes.includes('NETWORK_ERROR') || codes.includes('TIMEOUT') || /failed to fetch|rate limit|too many requests/i.test(text)) return '目前連不上區塊鏈節點，請稍後再試。';
   // 自己丟出的中文訊息直接顯示，其他錯誤不把一長串技術內容給使用者看
   if (cause instanceof Error && !error.code && /[\u4e00-\u9fff]/.test(cause.message)) return cause.message;
