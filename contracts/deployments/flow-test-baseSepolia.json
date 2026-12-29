@@ -1,0 +1,65 @@
+{
+  "at": "2026-12-12T11:16:35.715Z",
+  "escrow": "0x2c87059c8F1Ef52BAd5AB3999323042aDA3134a5",
+  "listingId": "0",
+  "steps": [
+    {
+      "step": "合約",
+      "network": "baseSepolia",
+      "escrow": "0x2c87059c8F1Ef52BAd5AB3999323042aDA3134a5",
+      "seller": "0xa892912a862e80D755a6020Ffa5f55d56871976B"
+    },
+    {
+      "step": "建立臨時買方",
+      "buyer": "0xc88a2983E4cBF66cB0b64B551a0e5f877aE1B218"
+    },
+    {
+      "step": "轉測試幣給買方",
+      "tx": "0x7a2dbba702e706005e2f9576f480d26a539ed6f9d0c71ac2a24a3b314650c88b",
+      "amount": "0.00001041"
+    },
+    {
+      "step": "上架 listBook",
+      "tx": "0x4373324d65827299782e9056bb2723f882d8966c9d259c8cf33f409e0c46929e",
+      "listingId": "0"
+    },
+    {
+      "step": "購買 buyBook",
+      "tx": "0x4e290a5dbc6213bf604320af2906d9ab753bcbe724d4f064950948726c1b72c9",
+      "status": 1,
+      "deliveryDeadline": "1797678989"
+    },
+    {
+      "step": "他人簽章被拒",
+      "error": "InvalidSigner"
+    },
+    {
+      "step": "過期簽章被拒",
+      "error": "SignatureExpired"
+    },
+    {
+      "step": "確認放款 confirmDelivery",
+      "tx": "0x2939714b95b8af11e5ca1a3732e112b6d19466a7a9435c3231a92dda2a202769",
+      "status": 2
+    },
+    {
+      "step": "重放簽章被拒",
+      "error": "InvalidStatus"
+    },
+    {
+      "step": "待提領餘額正確",
+      "seller": "0.00000101",
+      "buyer": "0.00000001"
+    },
+    {
+      "step": "雙方提領 withdraw",
+      "buyerTx": "0xe4a94d503b92990d2fed03ae938dbbdd3b59727485742686850ee5d5a0eab002",
+      "sellerTx": "0xe720e3d91724ffa02dbaf36a5f34d86561652818c760990251604c9cd873ce80"
+    },
+    {
+      "step": "買方餘額轉回賣方",
+      "tx": "0x37650d9cccffac9a3a006f0244ad421c435458928ff10396eb307a411b88bcf2",
+      "amount": "0.000006472979998186"
+    }
+  ]
+}

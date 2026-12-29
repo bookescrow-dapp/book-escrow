@@ -1,0 +1,16 @@
+{
+  "name": "book-escrow-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BookEscrow 智慧合約、測試與 Base Sepolia 部署腳本",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "check:onchain": "hardhat run scripts/verify-onchain.js --network baseSepolia"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.6.1",
+    "hardhat": "^2.30.0"
+  }
+}
