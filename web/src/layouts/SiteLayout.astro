@@ -3,10 +3,12 @@ import './site.css';
 
 interface Props { title: string; page: 'market' | 'transactions' | 'arbitration' }
 const { title, page } = Astro.props;
+// 站內連結都以 base 開頭，部署在子路徑（GitHub Pages）時才不會連錯
+const base = import.meta.env.BASE_URL;
 const pages = [
-  { href: '/', label: '書籍市集', page: 'market' },
-  { href: '/transactions/', label: '我的交易', page: 'transactions' },
-  { href: '/arbitration/', label: '仲裁後台', page: 'arbitration' },
+  { href: base, label: '書籍市集', page: 'market' },
+  { href: `${base}transactions/`, label: '我的交易', page: 'transactions' },
+  { href: `${base}arbitration/`, label: '仲裁後台', page: 'arbitration' },
 ];
 ---
 
@@ -23,7 +25,7 @@ const pages = [
     <a class="skip-link" href="#main">跳至主要內容</a>
     <header class="site-header">
       <div class="frame header-inner">
-        <a class="brand" href="/" aria-label="BookEscrow 首頁">
+        <a class="brand" href={base} aria-label="BookEscrow 首頁">
           <span class="brand-mark" aria-hidden="true"></span><span>BookEscrow</span>
         </a>
         <nav class="main-nav" aria-label="主要導覽">
@@ -42,7 +44,7 @@ const pages = [
 
     <footer class="site-footer">
       <div class="frame footer-inner">
-        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>BookEscrow</span></a>
+        <a class="brand" href={base}><span class="brand-mark" aria-hidden="true"></span><span>BookEscrow</span></a>
         <p>校園二手教科書交易</p>
         <span class="demo-label"><span class="wallet-dot" aria-hidden="true"></span> 演示模式 · 測試 ETH</span>
       </div>

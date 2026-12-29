@@ -141,7 +141,7 @@ function renderTransactions(state: DemoState, now: number) {
     const { book, isBuyer } = rolesFor(state, order);
     return `<article class="order-card"><div class="order-info">${cover(book, true)}<div><div class="order-meta">${stage(order, now)}<span>${isBuyer ? '買方' : '賣方'} · ${order.id}</span></div><h3>${escape(book.title)}</h3><p>${order.stage === 'paid' ? `面交期限 ${date(order.dueAt)}` : `交易建立 ${date(order.paidAt)}`}</p></div></div><div class="order-right">${currency(book.price)}<div class="action-row">${action('order', '交易詳情', order.id)}${orderActions(state, order, now)}</div></div></article>`;
   });
-  $('[data-orders]')!.innerHTML = entries.length ? entries.join('') : empty('這裡還沒有資料', '上架或購買教科書後，就能在這裡管理。', '<a href="/" class="button button-secondary">前往市集</a>');
+  $('[data-orders]')!.innerHTML = entries.length ? entries.join('') : empty('這裡還沒有資料', '上架或購買教科書後，就能在這裡管理。', `<a href="${import.meta.env.BASE_URL}" class="button button-secondary">前往市集</a>`);
 }
 
 function renderArbitration(state: DemoState) {
