@@ -1,0 +1,45 @@
+// 前端用到的合約介面。完整 ABI 在 contracts/abi/BookEscrow.json，tests/abi.test.ts 會比對兩邊是否一致。
+const listing = '(address seller, address buyer, uint256 price, uint256 sellerDeposit, uint256 buyerDeposit, uint64 deliveryPeriod, uint64 paidAt, uint64 deliveryDeadline, uint8 status, bytes32 isbnHash, bytes32 evidenceHash, string metadataURI)';
+
+export const abi = [
+  // 讀取
+  'function nextListingId() view returns (uint256)',
+  `function getListings(uint256 fromId, uint256 count) view returns (${listing}[] page)`,
+  'function pendingWithdrawals(address) view returns (uint256)',
+  'function sellerDepositAmount() view returns (uint256)',
+  'function buyerDepositAmount() view returns (uint256)',
+  'function deliveryPeriod() view returns (uint64)',
+  'function maxActiveTrades() view returns (uint256)',
+  'function hasRole(bytes32 role, address account) view returns (bool)',
+  // 寫入
+  'function listBook(bytes32 isbnHash, string metadataURI, uint256 price) payable returns (uint256 listingId)',
+  'function cancelListing(uint256 listingId)',
+  'function buyBook(uint256 listingId) payable',
+  'function confirmDelivery(uint256 listingId, uint256 deadline, bytes signature)',
+  'function claimTimeoutRefund(uint256 listingId)',
+  'function raiseDispute(uint256 listingId, bytes32 evidenceHash)',
+  'function resolveDispute(uint256 listingId, bool refundBuyer)',
+  'function withdraw()',
+  'function setParams(uint256 newSellerDeposit, uint256 newBuyerDeposit, uint64 newDeliveryPeriod, uint256 newMaxActiveTrades)',
+  'function grantRole(bytes32 role, address account)',
+  'function revokeRole(bytes32 role, address account)',
+  // 自訂錯誤，用來把 revert 轉成看得懂的訊息
+  'error ListingNotFound(uint256 listingId)',
+  'error InvalidStatus(uint256 listingId, uint8 current)',
+  'error NotSeller()',
+  'error NotBuyer()',
+  'error NotParty()',
+  'error WrongPayment(uint256 expected, uint256 actual)',
+  'error InvalidPrice()',
+  'error InvalidURI()',
+  'error SellerCannotBuy()',
+  'error TooManyActiveTrades(uint256 limit)',
+  'error SignatureExpired()',
+  'error InvalidSigner()',
+  'error DeadlineNotReached()',
+  'error DeadlinePassed()',
+  'error NothingToWithdraw()',
+  'error TransferFailed()',
+  'error InvalidParams()',
+  'error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)',
+];

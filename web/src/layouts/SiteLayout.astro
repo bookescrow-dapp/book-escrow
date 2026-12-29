@@ -1,5 +1,6 @@
 ---
 import './site.css';
+import { chainName, contractAddress, explorer } from '../chain/config.ts';
 
 interface Props { title: string; page: 'market' | 'transactions' | 'arbitration' }
 const { title, page } = Astro.props;
@@ -32,7 +33,7 @@ const pages = [
           {pages.map(item => <a href={item.href} aria-current={item.page === page ? 'page' : undefined}>{item.label}</a>)}
         </nav>
         <div class="header-actions">
-          <button class="button button-wallet" type="button" data-action="wallet"><span class="wallet-dot" aria-hidden="true"></span><span data-profile>演示錢包</span></button>
+          <button class="button button-wallet" type="button" data-action="wallet"><span class="wallet-dot" aria-hidden="true"></span><span data-profile>連接 MetaMask</span></button>
           <button class="button button-primary create-button" type="button" data-action="new"><span aria-hidden="true">＋</span> 上架書籍</button>
         </div>
       </div>
@@ -46,7 +47,7 @@ const pages = [
       <div class="frame footer-inner">
         <a class="brand" href={base}><span class="brand-mark" aria-hidden="true"></span><span>BookEscrow</span></a>
         <p>校園二手教科書交易</p>
-        <span class="demo-label"><span class="wallet-dot" aria-hidden="true"></span> 演示模式 · 測試 ETH</span>
+        <a class="demo-label text-link" href={`${explorer}/address/${contractAddress}`} target="_blank" rel="noopener noreferrer"><span class="wallet-dot" aria-hidden="true"></span> {chainName} 測試網 · 查看合約</a>
       </div>
     </footer>
 
@@ -55,7 +56,7 @@ const pages = [
     </dialog>
     <div class="toast" role="status" aria-live="polite" hidden></div>
     <script>
-      import './demo.ts';
+      import './app.ts';
     </script>
   </body>
 </html>

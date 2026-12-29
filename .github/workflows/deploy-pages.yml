@@ -37,6 +37,7 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v6
       - run: npm ci
+      - run: npm test
       - run: npm run build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }} # 例如 /book-escrow
