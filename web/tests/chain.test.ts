@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AbiCoder, Interface, Wallet, id } from 'ethers';
 import { abi } from '../src/chain/abi.ts';
+import { evidenceHash } from '../src/chain/evidence.ts';
 import { readUri } from '../src/chain/listing.ts';
 import { explain, isUnauthorized } from '../src/chain/errors.ts';
 import { byteLength, encodeInline, imageUrl, ipfsPath, isIsbn, cleanIsbn, isbnHash, loadInfo, parseInfo, readLimited } from '../src/chain/metadata.ts';
@@ -98,4 +99,13 @@ test('錢包與節點錯誤轉成中文，不外露技術內容', () => {
   assert.match(explain(unauthorized), /授權/);
   assert.match(explain({ code: -32603 }), /-32603/);
   assert.equal(explain(undefined), '操作失敗，請再試一次。');
+});
+
+test('證據雜湊：多行文字不受換行符號影響，內容不同就不符', async () => {
+  const expected = await evidenceHash('第一行\n第二行');
+  assert.equal(await evidenceHash('第一行\r\n第二行\r\n'), expected);
+  assert.notEqual(await evidenceHash('第一行第二行'), expected);
+  assert.equal(await evidenceHash('abc'), '0xba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  // 檔案要逐位元組比對，不能改動換行
+  assert.notEqual(await evidenceHash(new File(['a\r\nb'], 'a.txt')), await evidenceHash(new File(['a\nb'], 'a.txt')));
 });

@@ -194,7 +194,7 @@ export function caseDetail(view: View, listing: Listing) {
       : `<div class="form-footer">${action('ruling-buyer', '裁定退款給買方', listing.id)}${action('ruling-seller', '裁定放款給賣方', listing.id, 'primary')}</div>`;
   return `<div class="order-meta">${stage(view, listing)}<span>#${listing.id}</span></div>${summary([['買方', addressLink(listing.buyer)], ['賣方', addressLink(listing.seller)], ['託管總額', eth(listing.price + listing.buyerDeposit + listing.sellerDeposit)]])}
     <div class="evidence"><h3>爭議證據</h3><p>鏈上只存證據的 SHA-256。請當事人提供原始檔案或文字，在這裡比對是否一致。</p><small><code data-evidence-hash>${listing.evidenceHash}</code></small>
-    <div class="dialog-form"><label>比對檔案<input type="file" data-evidence-file /></label><label>或比對文字<input type="text" data-evidence-text /></label></div><p class="field-hint" data-evidence-result role="status"></p></div>${ruling}`;
+    <div class="dialog-form"><label>比對檔案<input type="file" data-evidence-file /></label><label>或比對文字<textarea rows="3" maxlength="400" data-evidence-text></textarea></label></div><p class="field-hint" data-evidence-result role="status"></p></div>${ruling}`;
 }
 
 export const walletDetail = (view: { account: string; rightChain: boolean }, installed: boolean) => {

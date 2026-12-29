@@ -465,7 +465,7 @@ document.addEventListener('change', event => {
 document.addEventListener('input', event => {
   const input = event.target;
   if (!(input instanceof Element)) return;
-  if (input instanceof HTMLInputElement && input.hasAttribute('data-evidence-text')) guard(() => compareEvidence(input.value.trim()));
+  if (input instanceof HTMLTextAreaElement && input.hasAttribute('data-evidence-text')) guard(() => compareEvidence(input.value.trim()));
   if (input.closest('form[data-form="listing"]')) updateSize();
 });
 // 某個 IPFS gateway 讀不到照片時，換下一個

@@ -6,6 +6,7 @@ import { checkTicket, confirmDomain, confirmTypes, decodeTicket, encodeTicket, t
 import { getSigner, wallet, withPermission } from './wallet.ts';
 
 export type { Listing, Status } from './listing.ts';
+export { evidenceHash } from './evidence.ts';
 
 export interface Params { sellerDeposit: bigint; buyerDeposit: bigint; period: number; maxTrades: number }
 export interface Account { credit: bigint; isArbiter: boolean; isAdmin: boolean }
@@ -122,10 +123,4 @@ export async function confirmDelivery(listing: Listing, code: string, intent: In
   const ticket = decodeTicket(code);
   checkTicket(ticket, { listingId: listing.id, buyer: listing.buyer, now: chainNow() }, domain);
   return send('confirmDelivery', [listing.id, ticket.deadline, ticket.signature], 0n, intent);
-}
-
-export async function evidenceHash(input: File | string): Promise<string> {
-  const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : await input.arrayBuffer();
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return `0x${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')}`;
 }
