@@ -1,4 +1,6 @@
 import { getAddress, parseEther } from 'ethers';
+// QR 相關套件跟主程式一起載入。分開載入的話，網站更新後舊頁面會抓不到檔案
+import { toCanvas } from 'qrcode';
 import { chainName, contractAddress } from '../chain/config.ts';
 import { explain } from '../chain/errors.ts';
 import * as escrow from '../chain/escrow.ts';
@@ -219,7 +221,6 @@ async function showQr(id: string) {
   const listing = currentListing(id);
   notify('請在 MetaMask 簽署面交碼，不需要手續費。');
   const ticket = await escrow.createTicket(listing);
-  const { toCanvas } = await import('qrcode');
   const canvas = await toCanvas(ticket.code, { width: 560, margin: 2, errorCorrectionLevel: 'M' });
   open('買方面交碼', `<p class="dialog-description">確認書況沒問題後，再讓賣方掃描。賣方送出後就會放款，${ticketSeconds} 秒內有效。</p><div class="qr-panel"><img width="280" height="280" alt="交易面交 QR Code" data-qr src="${canvas.toDataURL()}" /><span data-qr-timer class="status status-green" role="timer"></span></div><label class="code-label">面交碼<input type="text" data-ticket-code readonly value="${escape(ticket.code)}" /></label><div class="form-footer">${action('copy-qr', '複製面交碼', id)}${action('show-qr', '重新產生', id, 'primary')}</div>`);
   follow(listing, showOrder);

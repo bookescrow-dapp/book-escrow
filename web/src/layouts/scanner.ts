@@ -1,10 +1,10 @@
+import jsQR from 'jsqr';
 // 讀取面交 QR Code：從圖片檔或相機，讀到內容後交給 onResult
 export type OnResult = (text: string) => void;
 
 const context = (canvas: HTMLCanvasElement) => canvas.getContext('2d', { willReadFrequently: true })!;
 
 export async function scanFile(file: File): Promise<string> {
-  const { default: jsQR } = await import('jsqr');
   const bitmap = await createImageBitmap(file);
   try {
     const canvas = document.createElement('canvas');
@@ -23,7 +23,6 @@ export async function scanFile(file: File): Promise<string> {
 // 回傳停止相機的函式；影片元素已離開畫面時回傳 undefined
 export async function startCamera(video: HTMLVideoElement, onResult: OnResult): Promise<(() => void) | undefined> {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('相機需要 HTTPS 或本機網址，也可改用 QR 圖片或貼上面交碼。');
-  const { default: jsQR } = await import('jsqr');
   let stream: MediaStream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } }); }
   catch { throw new Error('相機未啟用。你可以改用 QR 圖片或貼上面交碼。'); }
